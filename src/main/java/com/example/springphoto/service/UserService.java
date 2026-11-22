@@ -54,4 +54,7 @@ public class UserService {
         if (!"en".equals(language) && !"ja".equals(language)) throw new IllegalArgumentException("Unsupported language.");
         user.setDisplayName(displayName.trim()); user.setPreferredLanguage(language); return userRepository.save(user);
     }
+
+    @Transactional
+    public User savePreferences(User user) { return userRepository.save(user); }
 }

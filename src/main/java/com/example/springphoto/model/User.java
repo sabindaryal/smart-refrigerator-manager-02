@@ -19,6 +19,11 @@ public class User {
     private String email;
     private String displayName;
     private String preferredLanguage = "ja";
+    private Integer expiryReminderDays = 3;
+    private String dietaryPreference = "";
+    private String allergies = "";
+    private Integer servings = 2;
+    private Integer maxCookingMinutes = 60;
     private String resetCodeHash;
     private java.time.LocalDateTime resetCodeExpiresAt;
     private String password;

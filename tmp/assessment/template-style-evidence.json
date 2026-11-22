@@ -1,0 +1,95 @@
+{
+  "input": "/Users/sabindaryal/Desktop/UEL/advance software eng/assessment/project_req/CN7021-ASWE-Project-Template-2024-25 (1).docx",
+  "fonts_by_char_count": {
+    "Arial": 1141
+  },
+  "direct_run_formatting_runs": 52,
+  "direct_paragraph_formatting_paragraphs": 36,
+  "heading_like_paragraphs_not_heading_style": [
+    {
+      "para_index": 5,
+      "text": "SCHOOL OF ARCHITECTURE, COMPUTING & ENGINEERING",
+      "style": "Normal"
+    },
+    {
+      "para_index": 6,
+      "text": "Department of Computer Science and Digital Technologies \u2013 CDT",
+      "style": "Normal"
+    },
+    {
+      "para_index": 9,
+      "text": "Write software solution title \u2026",
+      "style": "Normal"
+    },
+    {
+      "para_index": 18,
+      "text": "Module Leader: Dr Hisham AbouGrad",
+      "style": "Normal"
+    },
+    {
+      "para_index": 21,
+      "text": "Month Year",
+      "style": "Normal"
+    }
+  ],
+  "examples": {
+    "direct_paragraph_formatting": [
+      {
+        "para_index": 1,
+        "text": "",
+        "style": "Normal"
+      },
+      {
+        "para_index": 2,
+        "text": "",
+        "style": "Normal"
+      },
+      {
+        "para_index": 3,
+        "text": "",
+        "style": "Normal"
+      },
+      {
+        "para_index": 4,
+        "text": "",
+        "style": "Normal"
+      },
+      {
+        "para_index": 5,
+        "text": "SCHOOL OF ARCHITECTURE, COMPUTING & ENGINEERING",
+        "style": "Normal"
+      }
+    ],
+    "direct_run_formatting": [
+      {
+        "para_index": 5,
+        "run_text": "SCHOOL OF ARCHITECTURE, COMPUTING & ENGINEERING",
+        "style": "Normal"
+      },
+      {
+        "para_index": 6,
+        "run_text": "Department of Computer Science and Digital Technologies ",
+        "style": "Normal"
+      },
+      {
+        "para_index": 6,
+        "run_text": "\u2013 ",
+        "style": "Normal"
+      },
+      {
+        "para_index": 6,
+        "run_text": "CDT",
+        "style": "Normal"
+      },
+      {
+        "para_index": 7,
+        "run_text": "CN",
+        "style": "Normal"
+      }
+    ]
+  },
+  "notes": [
+    "Direct formatting is not always wrong, but it often causes inconsistent output when templates change.",
+    "Heading-like paragraphs not using Heading styles can break TOC and accessibility."
+  ]
+}

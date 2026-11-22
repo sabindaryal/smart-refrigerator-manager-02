@@ -1,0 +1,70 @@
+@startuml PartialFoodConsumption
+title Sequence — consuming part or all of a food item
+autonumber
+skinparam shadowing false
+
+actor User
+boundary Browser
+control "Spring Security\nfilter chain" as Security
+control FoodController
+control FoodService
+control HouseholdService
+database FoodRepository
+database HouseholdShareRepository
+
+User -> Browser: Enter amount to consume
+Browser -> Security: POST /api/foods/{id}/consume\n{quantity}
+Security -> Security: Validate authenticated session
+alt No authenticated session
+  Security --> Browser: 302 redirect to /login (form-login behavior)
+  note over Browser
+    fetch() follows redirects by default. The current client checks response.ok,
+    so a final 200 login-page response can be mistaken for consume success.
+  end note
+else Authenticated
+  Security -> FoodController: Forward request + principal
+  FoodController -> FoodController: Check principal
+  FoodController -> FoodService: consumeFood(id, amount, currentUser)
+  FoodService -> FoodRepository: findById(id)
+  alt Food not found
+    FoodRepository --> FoodService: no row
+    FoodService --> FoodController: RuntimeException("Food not found")
+    note over FoodController
+      No project-specific mapping is defined for this RuntimeException;
+      framework error handling determines the response.
+    end note
+  else Food found
+    FoodRepository --> FoodService: Food
+    FoodService -> HouseholdService: canAccess(food.user, currentUser)
+    HouseholdService -> HouseholdService: accessibleUserIds(currentUser)
+    HouseholdService -> HouseholdShareRepository: findByOwnerOrMember(currentUser, currentUser)
+    HouseholdShareRepository --> HouseholdService: matching shares
+    HouseholdService --> FoodService: access allowed / denied
+    alt Access denied
+      FoodService --> FoodController: SecurityException
+      FoodController --> Browser: 403 Forbidden
+    else Access allowed
+      FoodService -> FoodService: Validate amount > 0, <= stock, <= 3 decimals, precision <= 10
+      alt Invalid amount
+        FoodService --> FoodController: IllegalArgumentException
+        FoodController --> Browser: 400 Bad Request
+      else Valid amount
+        FoodService -> FoodService: remaining = stock - amount
+        alt Remaining quantity is zero
+          FoodService -> FoodRepository: delete(food)
+          FoodRepository --> FoodService: deleted
+        else Remaining quantity is positive
+          FoodService -> FoodRepository: save(food with remaining quantity)
+          FoodRepository --> FoodService: saved Food
+        end
+        FoodService --> FoodController: return
+        FoodController --> Browser: 200 OK (empty body)
+        note over Browser
+          Client reloads inventory and shows success toast on normal 200.
+          On non-2xx response it shows a generic error toast.
+        end note
+      end
+    end
+  end
+end
+@enduml

@@ -1,0 +1,77 @@
+@startuml SmartRefrigeratorDomain
+title Smart Refrigerator Manager — persistent domain classes
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+hide circle
+
+class User <<JPA entity>> {
+  - id: Integer {PK}
+  - username: String
+  - email: String
+  - displayName: String
+  - preferredLanguage: String = "ja"
+  - expiryReminderDays: Integer = 3
+  - dietaryPreference: String
+  - allergies: String
+  - servings: Integer = 2
+  - maxCookingMinutes: Integer = 60
+  - resetCodeHash: String
+  - resetCodeExpiresAt: LocalDateTime
+  - password: String {BCrypt encoded}
+  - enabled: boolean
+}
+
+class Food <<JPA entity>> {
+  - id: Long {PK}
+  - name: String {required, max 50}
+  - expiryDate: LocalDate {required}
+  - category: String
+  - quantity: BigDecimal(10,3)
+  - unit: String = "piece"
+  - storageType: String = "fresh"
+  - needsRestock: Boolean = false
+  - user: User {FK, nullable mapping}
+  + getStatus(): String
+  + getStatusMessage(): String
+}
+
+class WasteEvent <<JPA entity>> {
+  - id: Long {PK}
+  - foodName: String
+  - category: String
+  - quantity: BigDecimal(10,3)
+  - unit: String
+  - reason: String
+  - recordedAt: LocalDateTime
+  - user: User {FK, NOT NULL}
+}
+
+class ShoppingItem <<JPA entity>> {
+  - id: Long {PK}
+  - name: String {NOT NULL, max 80}
+  - quantity: BigDecimal(10,3) = 1
+  - unit: String = "piece"
+  - purchased: boolean
+  - user: User {FK, NOT NULL}
+}
+
+class HouseholdShare <<JPA entity>> {
+  - id: Long {PK}
+  - owner: User {FK, NOT NULL}
+  - member: User {FK, NOT NULL}
+}
+
+User "0..1" <-- "0..*" Food : inventory owner
+User "1" <-- "0..*" WasteEvent : history owner
+User "1" <-- "0..*" ShoppingItem : list owner
+User "1" <-- "0..*" HouseholdShare : owner role
+User "1" <-- "0..*" HouseholdShare : member role
+
+note bottom of Food
+  Food.user is optional in the JPA mapping (JoinColumn has no nullable=false).
+  FoodService assigns the authenticated user when creating inventory through the application.
+end note
+note right of HouseholdShare
+  Unique constraint: (owner_id, member_id)
+end note
+@enduml

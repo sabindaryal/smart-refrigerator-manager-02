@@ -7,4 +7,5 @@ import com.example.springphoto.model.WasteEvent;
 
 public interface WasteEventRepository extends JpaRepository<WasteEvent, Long> {
     List<WasteEvent> findByUserOrderByRecordedAtDesc(User user);
+    List<WasteEvent> findByUser_IdInOrderByRecordedAtDesc(java.util.Collection<Integer> userIds);
 }

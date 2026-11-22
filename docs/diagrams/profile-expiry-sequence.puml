@@ -1,0 +1,77 @@
+@startuml ProfileExpiryFlows
+title Profile and expiry — read, update preferences and calculate reminders
+autonumber
+skinparam shadowing false
+skinparam responseMessageBelowArrow true
+
+actor User
+boundary Browser
+control "Spring Security" as Security
+control FeatureController
+control DashboardController
+control UserService
+control FoodService
+database UserRepository as Users
+database FoodRepository as Foods
+control HouseholdService
+database HouseholdShareRepository as Shares
+
+== Load profile ==
+User -> Browser: Open profile panel
+Browser -> Security: GET /api/profile
+Security -> FeatureController: Authenticated principal
+FeatureController -> FeatureController: Build profile DTO from current User
+FeatureController --> Browser: 200 + profile/preferences
+
+== Save display name and language ==
+User -> Browser: Save display name and en/ja language
+Browser -> Security: PATCH /api/profile {displayName, preferredLanguage}
+Security -> FeatureController: Authenticated principal + request
+FeatureController -> UserService: updateProfile(currentUser, displayName, language)
+UserService -> UserService: Validate nonblank name <= 60 chars; language is en or ja
+alt Invalid name or language
+  UserService --> FeatureController: IllegalArgumentException
+  FeatureController --> Browser: 400 Bad Request
+else Valid values
+  UserService -> Users: save(updated User)
+  Users --> UserService: saved User
+  UserService --> FeatureController: User
+  FeatureController --> Browser: 200 + updated profile
+  Browser -> Browser: Apply selected language; show saved toast
+end
+
+== Save recipe and reminder preferences ==
+User -> Browser: Save reminder days and recipe preferences
+Browser -> Security: PATCH /api/profile/preferences
+Security -> FeatureController: Authenticated principal + preference request
+FeatureController -> FeatureController: Validate reminder 0..30 days; servings 1..20; cooking time 5..240 min; preference <= 80; allergies <= 240 chars
+alt Invalid values
+  FeatureController --> Browser: 400 Bad Request
+else Valid values
+  FeatureController -> UserService: savePreferences(currentUser)
+  UserService -> Users: save(User)
+  Users --> UserService: saved User
+  UserService --> FeatureController: saved User
+  FeatureController --> Browser: 200 + updated profile/preferences
+  Browser -> Browser: Reload expiry alerts and menu suggestions
+end
+
+== Calculate expiry reminders ==
+Browser -> Security: GET /api/expiry-alerts
+Security -> DashboardController: Authenticated principal
+DashboardController -> DashboardController: cutoff = today + user's reminder days (default 3)
+DashboardController -> FoodService: getAllFoods(currentUser)
+FoodService -> HouseholdService: accessibleUserIds(currentUser)
+HouseholdService -> Shares: findByOwnerOrMember(currentUser, currentUser)
+Shares --> HouseholdService: matching shares
+HouseholdService --> FoodService: accessible user IDs
+FoodService -> Foods: findByUser_IdInOrderByIdAsc(ids)
+Foods --> FoodService: accessible foods
+FoodService --> DashboardController: foods
+DashboardController -> DashboardController: Keep items with expiryDate <= cutoff
+DashboardController --> Browser: 200 + expiry-alert list
+note over DashboardController
+  This endpoint calculates and returns alerts on request; it does not schedule
+  or send background notifications.
+end note
+@enduml

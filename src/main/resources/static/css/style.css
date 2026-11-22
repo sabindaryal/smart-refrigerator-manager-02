@@ -29,3 +29,48 @@
   .logout-btn{flex:0 0 30px;width:30px;min-width:30px;height:30px;padding:0;overflow:hidden;font-size:0}
   .logout-btn::before{content:"↗";font-size:15px;line-height:1}
 }
+
+/* Measured inventory, storage guidance, and in-app feedback */
+.quantity-input-wrap{display:flex;gap:6px;min-width:0}
+.quantity-input-wrap input,.quantity-input-wrap select{min-width:0;width:100%;height:41px;border:1px solid #e0e8e1;background:#ffffffdc;border-radius:11px;padding:0 9px;font-size:12px;color:var(--ink)}
+.quantity-input-wrap input{flex:1.1}.quantity-input-wrap select{flex:1}
+.quantity-input-wrap.compact{gap:4px}.quantity-input-wrap.compact input,.quantity-input-wrap.compact select{height:31px;padding:0 5px;border-radius:9px;background:#fafbf9;border-color:#edf0ec;font-size:10px}
+.quantity-input-wrap.compact input{width:63px;flex:0 0 63px}.quantity-input-wrap.compact select{width:86px;flex:0 1 86px}
+.quantity-edit{display:grid;gap:5px}.quantity-label{display:block}
+.storage-help{display:flex;align-items:flex-start;gap:8px;margin:13px 2px 0;color:#68796d;font-size:11px;line-height:1.5}
+.storage-help a,.food-storage-tip a{color:var(--green);text-decoration:underline;text-underline-offset:2px}
+.storage-tip-mark{display:grid;place-items:center;flex:0 0 20px;height:20px;border-radius:7px;background:#fff;color:var(--green);font-size:12px}
+.food-storage-tip{display:flex;gap:8px;align-items:flex-start;margin:8px 0 10px;padding:9px 10px;border:1px solid #edf1ed;border-radius:11px;background:#f8faf8}
+.food-storage-tip>strong{flex:0 0 auto;padding-top:1px;color:#66816d;font-size:8px;letter-spacing:.06em}
+.food-storage-tip p{margin:0;color:#77837a;font-size:9px;line-height:1.45}
+.toast-region{position:fixed;z-index:80;right:22px;bottom:22px;display:grid;gap:9px;width:min(390px,calc(100vw - 28px));pointer-events:none}
+.toast{display:grid;grid-template-columns:28px 1fr 26px;align-items:center;gap:10px;padding:12px 13px;border:1px solid #dfebe2;border-radius:15px;background:rgba(255,255,255,.96);color:#34443a;box-shadow:0 14px 38px rgba(28,49,35,.16);font-size:12px;animation:toast-enter .2s ease-out;pointer-events:auto;backdrop-filter:blur(15px)}
+.toast-icon{display:grid;place-items:center;width:26px;height:26px;border-radius:9px;background:#e8f4eb;color:#318056;font-weight:800}
+.toast-error{border-color:#f1d9d5}.toast-error .toast-icon{background:#fff0ed;color:#b64f42}
+.toast-dismiss{border:0;background:transparent;color:#89958d;font-size:18px;line-height:1}
+@keyframes toast-enter{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.app-dialog{width:min(470px,calc(100vw - 28px));max-width:none;padding:0;border:0;border-radius:23px;background:transparent;color:var(--ink);overflow:visible}
+.app-dialog::backdrop{background:rgba(20,32,25,.36);backdrop-filter:blur(5px)}
+.dialog-card{padding:23px;background:#fff;border:1px solid rgba(255,255,255,.9);border-radius:23px;box-shadow:0 30px 100px rgba(14,34,21,.24)}
+.dialog-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:14px}.dialog-heading h2{margin:0;font-size:21px;letter-spacing:-.04em;line-height:1.2}.dialog-heading .eyebrow{margin-bottom:6px}
+.dialog-message{margin:13px 0 0;color:#78857c;font-size:12px;line-height:1.55}
+.dialog-fields{display:grid;gap:13px;margin-top:17px}.dialog-fields:empty{display:none}
+.dialog-fields .field{display:grid;gap:6px;margin:0;color:#69776e;font-size:11px;font-weight:600}.dialog-fields input,.dialog-fields select{width:100%;height:43px;padding:0 12px;border:1px solid #e2e9e3;border-radius:11px;background:#fbfcfa;color:var(--ink);font-size:13px}
+.dialog-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:22px}.dialog-actions button{min-height:39px;border-radius:11px;padding:0 15px;font-size:11px}.dialog-actions .primary-button{height:39px}.danger-button{background:linear-gradient(180deg,#cf6e60,#ad5047)!important;box-shadow:0 6px 16px #b85d5024!important}
+@media(max-width:1050px){.add-form{grid-template-columns:1.2fr .9fr 1fr 1fr 1fr}.add-button{grid-column:5}}
+@media(max-width:760px){.add-form{grid-template-columns:1fr 1fr}.add-form .add-button{grid-column:span 2}.add-form .field:first-child{grid-column:span 2}}
+@media(max-width:520px){.storage-help{font-size:10px}.food-storage-tip{display:grid;gap:4px}.quantity-input-wrap.compact input{width:66px;flex-basis:66px}.quantity-input-wrap.compact select{width:88px;flex-basis:88px}.toast-region{right:14px;bottom:14px}.dialog-card{padding:19px}.dialog-heading h2{font-size:19px}}
+@media(min-width:1051px){.add-form{grid-template-columns:minmax(145px,1.5fr) minmax(150px,1.1fr) minmax(140px,1fr) minmax(125px,1fr) minmax(130px,1fr) auto}}
+@media(max-width:1050px){.add-form{grid-template-columns:minmax(180px,1.3fr) minmax(160px,1fr) minmax(145px,1fr)}.add-form .add-button{grid-column:3}}
+@media(max-width:760px){.add-form{grid-template-columns:1fr 1fr}.add-form .add-button{grid-column:span 2}}
+.storage-tip-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px}
+.storage-state-select select{max-width:125px;height:25px;padding:0 6px;border:1px solid #e4eae4;border-radius:7px;background:#fff;color:#68776d;font-size:8px}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.food-card-bottom{flex-wrap:wrap;row-gap:9px}.food-actions{flex-wrap:wrap;justify-content:flex-end}
+.use-button{min-height:31px;border:0;border-radius:9px;padding:0 10px;background:#e9f3eb;color:#32734e;font-size:9px;font-weight:680;white-space:nowrap}.use-button:hover{background:#dcecdf}
+@media(max-width:520px){.food-card-bottom{align-items:flex-start}.food-actions{width:100%;justify-content:flex-start}.use-button,.waste-button{flex:1}}
+.inventory-controls{display:flex;justify-content:flex-end;gap:10px;margin:-4px 0 14px}.inventory-controls label{display:flex;align-items:center;gap:7px;color:var(--muted);font-size:10px}.inventory-controls select{height:34px;max-width:150px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);padding:0 9px;font-size:10px}
+.preference-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px;margin-top:20px;padding-top:18px;border-top:1px solid var(--line)}.preference-form h3{grid-column:1/-1;margin:0 0 12px;font-size:14px}.preference-form .field{margin-bottom:10px}.preference-form .primary-button{grid-column:1/-1;justify-self:start}
+.shopping-form{display:grid;grid-template-columns:minmax(0,1fr) 58px 72px auto;gap:7px;margin:14px 0}.shopping-form input,.shopping-form select{min-width:0;height:38px;border:1px solid var(--line);border-radius:10px;padding:0 10px;font-size:11px;background:#fff}.shopping-form .primary-button{min-height:38px;padding:0 12px;border-radius:10px;font-size:10px}.shopping-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid #eff1ee;font-size:11px}.shopping-row label{display:flex;align-items:center;gap:8px}.shopping-row input{accent-color:var(--green)}.shopping-row.purchased span{text-decoration:line-through;color:#9ba59d}.reminder-card{border-color:#f0e7d6}.insight-total{display:flex;align-items:baseline;gap:9px;padding:8px 0 13px}.insight-total strong{font-size:26px;letter-spacing:-.04em}.insight-total span{font-size:10px;color:var(--muted)}.insight-bar-row{display:grid;grid-template-columns:95px 1fr 20px;gap:8px;align-items:center;margin:8px 0;font-size:9px;color:#6d7a71}.insight-bar{height:6px;overflow:hidden;border-radius:8px;background:#edf1ed}.insight-bar i{display:block;height:100%;border-radius:8px;background:linear-gradient(90deg,#86b895,#39845b)}.insight-bar-row b{text-align:right;color:#506056}
+@media(max-width:760px){.inventory-controls{justify-content:flex-start}.preference-form{grid-template-columns:1fr}.preference-form h3,.preference-form .primary-button{grid-column:1}.shopping-form{grid-template-columns:minmax(0,1fr) 58px auto}}
+.sharing-settings{margin-top:20px;padding-top:17px;border-top:1px solid var(--line)}.sharing-settings h3{margin:0 0 4px;font-size:14px}.sharing-settings p{margin:0;color:var(--muted);font-size:10px}.sharing-settings .shopping-form{grid-template-columns:minmax(0,1fr) auto}.sharing-settings .shopping-form .primary-button{min-width:100px}

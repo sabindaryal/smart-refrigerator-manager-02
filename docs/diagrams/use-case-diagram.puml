@@ -1,0 +1,65 @@
+@startuml SmartRefrigeratorUseCases
+title Smart Refrigerator Manager — implemented user-facing use cases
+left to right direction
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+actor Guest
+actor "Authenticated user" as User
+actor "Household owner" as Owner
+actor "SMTP email service" as SMTP
+actor "Optional AI provider" as AI
+
+rectangle "Smart Refrigerator Manager (web application)" {
+  usecase "Create account" as UC_Register
+  usecase "Sign in" as UC_Login
+  usecase "Request password reset\nand enter reset code" as UC_Reset
+  usecase "Manage profile, language\nand preferences" as UC_Profile
+  usecase "Manage accessible inventory" as UC_Inventory
+  usecase "Consume a measured\nquantity" as UC_Consume
+  usecase "Search, filter and sort\ninventory" as UC_Search
+  usecase "View expiry reminders" as UC_Expiry
+  usecase "Record food waste" as UC_Waste
+  usecase "View waste history\nand insights" as UC_History
+  usecase "Get menu suggestions\n(local matching / optional AI)" as UC_Menu
+  usecase "Manage shopping list" as UC_Shopping
+  usecase "Share or revoke access\nfor a registered account" as UC_Share
+  usecase "Sign out" as UC_Logout
+}
+
+Guest -- UC_Register
+Guest -- UC_Login
+Guest -- UC_Reset
+SMTP -- UC_Reset : delivers code when configured
+
+User -- UC_Profile
+User -- UC_Inventory
+User -- UC_Consume
+User -- UC_Search
+User -- UC_Expiry
+User -- UC_Waste
+User -- UC_History
+User -- UC_Menu
+User -- UC_Shopping
+User -- UC_Logout
+Owner -- UC_Share
+AI -- UC_Menu : used only when configured
+
+note right of UC_Share
+  The owner is an authenticated user.
+  Access is shared directly with an existing registered account.
+  No pending invitation/acceptance flow is implemented.
+end note
+note bottom of UC_Menu
+  Local ingredient matching is the fallback.
+  Inventory data is sent to the configured provider only when enabled.
+end note
+note left of UC_Profile
+  The profile language setting accepts English (en) or Japanese (ja).
+  A server-side Nepali message bundle exists but is not offered by the profile language control.
+end note
+note bottom of UC_History
+  Waste insight counts are grouped by category/reason.
+  Quantities are summed as raw numbers without converting between units.
+end note
+@enduml

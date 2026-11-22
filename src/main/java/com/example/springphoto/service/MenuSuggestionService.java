@@ -19,6 +19,7 @@ import lombok.RequiredArgsConstructor;
 public class MenuSuggestionService {
     private static final Logger log = LoggerFactory.getLogger(MenuSuggestionService.class);
     private final FoodRepository foodRepository;
+    private final HouseholdService householdService;
     private final RestClient.Builder restClientBuilder;
     private final ObjectMapper objectMapper;
     @Value("${AI_API_KEY:}") private String apiKey;
@@ -34,17 +35,17 @@ public class MenuSuggestionService {
         new Recipe("Tuna rice bowl", "A simple pantry meal with fresh toppings.", List.of("rice", "tuna", "cucumber", "carrot", "egg"), 15));
 
     public List<Map<String, Object>> suggest(User user) {
-        List<Food> stock = foodRepository.findByUserOrderByIdAsc(user).stream().filter(f -> f.getQuantity() != null && f.getQuantity() > 0).toList();
+        List<Food> stock = foodRepository.findByUser_IdInOrderByIdAsc(householdService.accessibleUserIds(user)).stream().filter(f -> f.getQuantity() != null && f.getQuantity().signum() > 0).toList();
         if (!apiKey.isBlank()) {
             try { return askAi(stock, user); }
             catch (Exception e) { log.warn("AI menu provider unavailable; using local ingredient matching", e); }
         }
-        return localSuggestions(stock);
+        return localSuggestions(stock, user);
     }
     private List<Map<String,Object>> askAi(List<Food> stock, User user) throws Exception {
         List<Map<String,Object>> inventory = stock.stream().map(f -> Map.<String,Object>of("name", f.getName(), "quantity", f.getQuantity(), "category", Objects.toString(f.getCategory(), ""), "expiryDate", Objects.toString(f.getExpiryDate(), ""))).toList();
         String language = "ja".equalsIgnoreCase(user.getPreferredLanguage()) ? "Japanese" : "English";
-        String instruction = "Suggest up to 5 practical meals using the supplied inventory. Write all meal names and descriptions in " + language + ". Prioritise items with the nearest expiry when dates are provided; do not assume unlisted ingredients except basic water, salt and oil. Reply ONLY as JSON array. Each item must have name, description, matchingIngredients (array of exact inventory names as supplied), matchPercent (0-100), minutes (integer). Inventory: " + objectMapper.writeValueAsString(inventory);
+        String instruction = "Suggest up to 5 practical meals using the supplied inventory. Write all meal names and descriptions in " + language + ". Respect dietary preference: " + Objects.toString(user.getDietaryPreference(), "none") + ". Never include or recommend these allergens: " + Objects.toString(user.getAllergies(), "none") + ". Meals must serve " + Objects.toString(user.getServings(), "2") + " and take no more than " + Objects.toString(user.getMaxCookingMinutes(), "60") + " minutes. Prioritise items with the nearest expiry; do not assume unlisted ingredients except basic water, salt and oil. Reply ONLY as JSON array. Each item must have name, description, matchingIngredients (array of exact inventory names as supplied), matchPercent (0-100), minutes (integer). Inventory: " + objectMapper.writeValueAsString(inventory);
         Map<String,Object> request = Map.of("model", model, "messages", List.of(Map.of("role", "user", "content", instruction)), "temperature", 0.3);
         Map<?,?> response = restClientBuilder.build().post().uri(apiUrl).header("Authorization", "Bearer " + apiKey).body(request).retrieve().body(Map.class);
         List<?> choices = (List<?>) response.get("choices"); Map<?,?> choice = (Map<?,?>) choices.get(0); Map<?,?> message = (Map<?,?>) choice.get("message");
@@ -52,7 +53,10 @@ public class MenuSuggestionService {
         List<Map<String,Object>> suggestions = objectMapper.readValue(content, new TypeReference<>() {});
         return suggestions.stream().limit(5).toList();
     }
-    private List<Map<String, Object>> localSuggestions(List<Food> stock) {
+    private List<Map<String, Object>> localSuggestions(List<Food> stock, User user) {
+        int maxMinutes = user.getMaxCookingMinutes() == null ? 60 : user.getMaxCookingMinutes();
+        String diet = Objects.toString(user.getDietaryPreference(), "").toLowerCase(Locale.ROOT);
+        Set<String> allergens = Arrays.stream(Objects.toString(user.getAllergies(), "").toLowerCase(Locale.ROOT).split("[,;]" )).map(String::trim).filter(s -> !s.isBlank()).collect(Collectors.toSet());
         return RECIPES.stream().map(recipe -> {
             List<String> matched = stock.stream().filter(f -> recipe.ingredients().stream().anyMatch(i -> ingredientMatches(f.getName(), i)))
                     .map(Food::getName).distinct().toList();
@@ -60,6 +64,10 @@ public class MenuSuggestionService {
             Map<String,Object> row = new LinkedHashMap<>(); row.put("name", recipe.name()); row.put("description", recipe.description());
             row.put("matchingIngredients", matched); row.put("matchPercent", score); row.put("minutes", recipe.minutes()); return row;
         }).filter(r -> !((List<?>)r.get("matchingIngredients")).isEmpty())
+          .filter(r -> (Integer)r.get("minutes") <= maxMinutes)
+          .filter(r -> !(diet.contains("vegan") || diet.contains("ビーガン") || diet.contains("ヴィーガン")) || !Set.of("Omelette", "Creamy tomato pasta", "Tuna rice bowl", "Fruit and yoghurt bowl").contains(r.get("name")))
+          .filter(r -> !(diet.contains("vegetarian") || diet.contains("ベジタリアン")) || !Set.of("Chicken and vegetable stir-fry", "Tuna rice bowl").contains(r.get("name")))
+          .filter(r -> allergens.isEmpty() || ((List<?>)r.get("matchingIngredients")).stream().map(Object::toString).map(s -> s.toLowerCase(Locale.ROOT)).noneMatch(name -> allergens.stream().anyMatch(name::contains)))
           .sorted(Comparator.comparingInt((Map<String,Object> r) -> (Integer)r.get("matchPercent")).reversed()).limit(5).collect(Collectors.toList());
     }
     private boolean matches(String a, String b) { return a != null && b != null && (a.toLowerCase(Locale.ROOT).contains(b.toLowerCase(Locale.ROOT)) || b.toLowerCase(Locale.ROOT).contains(a.toLowerCase(Locale.ROOT))); }

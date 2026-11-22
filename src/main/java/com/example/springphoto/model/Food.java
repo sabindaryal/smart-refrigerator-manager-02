@@ -2,8 +2,10 @@ package com.example.springphoto.model;
 
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
+import java.math.BigDecimal;
 
 import jakarta.persistence.Entity;
+import jakarta.persistence.Column;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -11,7 +13,8 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
-import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
@@ -37,9 +40,15 @@ public class Food {
 
 	private String category;
 
-	@NotNull(message = "数量は必須です")
-	@Min(value = 0, message = "0より小さい値は入力できません")
-	private Integer quantity;
+	@NotNull(message = "Quantity is required")
+	@DecimalMin(value = "0.0", message = "Quantity cannot be negative")
+	@Digits(integer = 7, fraction = 3, message = "Use up to three decimal places")
+	@Column(precision = 10, scale = 3)
+	private BigDecimal quantity;
+
+	private String unit = "piece";
+
+	private String storageType = "fresh";
 
 	private Boolean needsRestock = false;
 
@@ -67,7 +76,7 @@ public class Food {
 	}
 
 	public String getStatusMessage() {
-		if (this.quantity != null && this.quantity <= 0)
+		if (this.quantity != null && this.quantity.compareTo(BigDecimal.ZERO) <= 0)
 			return "在庫がなくなりました！";
 
 		Long diffDays = getDaysUntilExpiry();

@@ -1,0 +1,11 @@
+import { chromium } from '/Users/sabindaryal/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright/index.mjs';
+const browser = await chromium.launch({headless:true, executablePath:'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', args:['--no-sandbox']});
+const page=await browser.newPage({viewport:{width:1440,height:1000}, deviceScaleFactor:1});
+await page.goto('http://localhost:8080/login', {waitUntil:'networkidle'});
+await page.locator('#username').fill('demo');
+await page.locator('#password').fill('Demo12345!');
+await page.locator('form button[type=submit]').click();
+await page.waitForTimeout(1400);
+await page.screenshot({path:'tmp/presentation-simple/prototype-dashboard.png', fullPage:true});
+console.log('url='+page.url());
+await browser.close();

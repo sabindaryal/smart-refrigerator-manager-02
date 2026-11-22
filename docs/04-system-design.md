@@ -20,21 +20,17 @@ The proposed components are:
 - Thymeleaf message expressions: Display translated server-rendered content.
 - JavaScript localization: Displays translated dynamic content and user notifications.
 
-Three language bundles will be provided:
+Server-side message bundles present in the source are:
 
 - `messages.properties` — English.
 - `messages_ja.properties` — Japanese.
 - `messages_ne.properties` — Nepali.
 
-The supported locale codes will be `en`, `ja` and `ne`.
+The profile language API currently accepts `en` and `ja`. A Nepali server message bundle exists, but the profile language selector and browser JavaScript dictionary do not offer Nepali.
 
 ## 4.3 Language Preference Persistence
 
-The selected language will be stored using a browser cookie rather than adding a language field to the existing User database entity.
-
-This avoids unnecessary database schema changes and allows the selected language to persist across browser restarts.
-
-The preference will be specific to the browser being used.
+The application uses both mechanisms: `LocaleConfig` provides an `APP_LOCALE` cookie for server-side locale resolution, while the `User` entity stores `preferredLanguage` and the profile API saves the English/Japanese selection. The browser JavaScript applies the selected dictionary and persists the profile preference for the signed-in account.
 
 ## 4.4 Existing System Compatibility
 

@@ -1,6 +1,7 @@
 package com.example.springphoto.config;
 
 import java.time.LocalDate;
+import java.math.BigDecimal;
 import java.util.List;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.context.annotation.Bean;
@@ -58,7 +59,7 @@ public class DemoDataInitializer {
         Food food = new Food();
         food.setName(name);
         food.setCategory(category);
-        food.setQuantity(quantity);
+        food.setQuantity(BigDecimal.valueOf(quantity));
         food.setExpiryDate(expiry);
         food.setNeedsRestock(restock);
         food.setUser(owner);

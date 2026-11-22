@@ -1,0 +1,52 @@
+@startuml MenuSuggestionFlow
+title Menu suggestions — inventory, preferences and fallback
+autonumber
+skinparam shadowing false
+skinparam responseMessageBelowArrow true
+
+actor User
+boundary Browser
+control "Spring Security" as Security
+control FeatureController
+control MenuSuggestionService
+control HouseholdService
+database HouseholdShareRepository as Shares
+database FoodRepository as Foods
+participant "Configured AI-compatible endpoint" as AI
+
+User -> Browser: Open menu suggestions
+Browser -> Security: GET /api/menu-suggestions
+Security -> FeatureController: Authenticated principal
+FeatureController -> MenuSuggestionService: suggest(currentUser)
+MenuSuggestionService -> HouseholdService: accessibleUserIds(currentUser)
+HouseholdService -> Shares: findByOwnerOrMember(currentUser, currentUser)
+Shares --> HouseholdService: matching shares
+HouseholdService --> MenuSuggestionService: user IDs
+MenuSuggestionService -> Foods: findByUser_IdInOrderByIdAsc(ids)
+Foods --> MenuSuggestionService: accessible inventory
+MenuSuggestionService -> MenuSuggestionService: Keep foods with positive quantity
+alt AI_API_KEY is configured
+  MenuSuggestionService -> AI: Request up to 5 suggestions using inventory + dietary settings
+  note right of AI
+    The request includes inventory names, quantities, categories and expiry dates,
+    plus language, dietary preference, allergies, servings and time limit.
+  end note
+  alt Valid AI response
+    AI --> MenuSuggestionService: JSON recipe suggestions
+    MenuSuggestionService -> MenuSuggestionService: Parse response; limit to 5
+  else Provider error or invalid response
+    AI --> MenuSuggestionService: Error
+    MenuSuggestionService -> MenuSuggestionService: Log warning; use local matching fallback
+    MenuSuggestionService -> MenuSuggestionService: Apply local time, diet and allergy filters
+  end
+else AI key is blank
+  MenuSuggestionService -> MenuSuggestionService: Match local recipes; apply time, diet and allergy filters
+end
+MenuSuggestionService --> FeatureController: suggestion list
+FeatureController --> Browser: 200 + suggestions JSON
+Browser -> Browser: Render recipes and matched ingredients
+note over MenuSuggestionService
+  Local matching is the default fallback. The configured AI provider is called only
+  when an API key exists; enable it only with an appropriate privacy notice/configuration.
+end note
+@enduml

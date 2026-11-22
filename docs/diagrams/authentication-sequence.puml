@@ -1,0 +1,116 @@
+@startuml AuthenticationFlows
+title Authentication — registration, login and password reset
+autonumber
+skinparam shadowing false
+skinparam responseMessageBelowArrow true
+
+actor User
+boundary Browser
+control "Spring Security" as Security
+control UserController
+control UserDetailsServiceImpl as UserDetails
+control UserService
+database UserRepository as Users
+control BCryptPasswordEncoder as Encoder
+control OtpEmailService as Otp
+
+== Registration ==
+User -> Browser: Submit username, email and password
+Browser -> Security: POST /signup
+Security -> UserController: Permit public request
+UserController -> UserService: registerUser(username, email, password)
+UserService -> UserService: Trim username; lowercase email; validate username 3..40, email format and password >= 8 chars
+alt Invalid username, email or password
+  UserService --> UserController: IllegalArgumentException
+  UserController --> Browser: Render signup form with validation message
+else Format valid
+UserService -> Users: findByUsername(username)
+Users --> UserService: found / absent
+alt Username already exists
+  UserService --> UserController: IllegalArgumentException
+  UserController --> Browser: Render signup form with validation message
+else Username available
+  UserService -> Users: findByEmail(email)
+  Users --> UserService: found / absent
+  alt Email already exists
+    UserService --> UserController: IllegalArgumentException
+    UserController --> Browser: Render signup form with validation message
+  else Unique account details
+    UserService -> Encoder: encode(password)
+    Encoder --> UserService: BCrypt hash
+    UserService -> Users: save(enabled User)
+    Users --> UserService: saved User
+    UserService --> UserController: success
+    UserController --> Browser: 302 /login?signup_success
+  end
+end
+end
+
+== Login ==
+User -> Browser: Submit credentials
+Browser -> Security: POST /login
+Security -> UserDetails: loadUserByUsername(username)
+UserDetails -> Users: findByUsername(username)
+Users --> UserDetails: User / absent
+UserDetails --> Security: user details / authentication failure
+Security -> Encoder: matches(raw password, stored hash)
+Encoder --> Security: match / mismatch
+alt Credentials valid
+  Security -> Security: Create authenticated session
+  Security --> Browser: 302 to / (default success URL)
+else Credentials invalid
+  Security --> Browser: Return login page with authentication error
+end
+
+== Request reset code ==
+User -> Browser: Submit email
+Browser -> Security: POST /forgot-password
+Security -> UserController: Permit public request
+UserController -> UserService: requestPasswordReset(email)
+UserService -> Users: findByEmail(normalized email)
+Users --> UserService: User / absent
+opt Account exists
+  UserService -> Encoder: encode(random six-digit code)
+  Encoder --> UserService: BCrypt hash
+  UserService -> Users: save(hash, expiry = now + 10 minutes)
+  Users --> UserService: saved
+  UserService -> Otp: send(email, code)
+  note right of Otp
+    The configured implementation sends through SMTP;
+    local development can log the code instead.
+  end note
+end
+UserService --> UserController: complete (unknown email is not reported)
+UserController --> Browser: Render reset form with sent state
+
+== Verify code and change password ==
+User -> Browser: Submit email, code and new password
+Browser -> Security: POST /reset-password
+Security -> UserController: Permit public request
+UserController -> UserService: resetPassword(email, code, password)
+UserService -> Users: findByEmail(normalized email)
+Users --> UserService: User / absent
+alt User absent, code wrong or code expired
+  UserService --> UserController: IllegalArgumentException
+  UserController --> Browser: Render form with invalid/expired code message
+else Code valid and not expired
+  UserService -> UserService: Validate password length >= 8
+  alt Password too short
+    UserService --> UserController: IllegalArgumentException
+    UserController --> Browser: Render form with validation message
+  else Password accepted
+    UserService -> Encoder: encode(new password)
+    Encoder --> UserService: BCrypt hash
+    UserService -> Users: Save new hash; clear reset hash and expiry
+    Users --> UserService: saved User
+    UserService --> UserController: success
+    UserController --> Browser: 302 /login?password_reset
+  end
+end
+
+== Logout ==
+User -> Browser: Confirm sign out
+Browser -> Security: POST /logout
+Security -> Security: Invalidate session and delete JSESSIONID cookie
+Security --> Browser: 302 /login
+@enduml

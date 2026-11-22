@@ -49,9 +49,12 @@ The browser client communicates with the backend through JSON APIs. User-owned r
 ### Food inventory
 
 - Add, update, search, filter, and remove food records.
-- Track quantity, category, expiry date, and restock status.
+- Track decimal quantities with units such as pieces, packs, loaves, kilograms, grams, litres, millilitres, bottles, cartons, bags, or portions.
+- Record the amount used from an item so the remaining stock stays in the inventory; record discarded amounts separately as waste.
+- Mark an item as fresh/packaged or cooked/leftovers and view contextual storage guidance. Cooked leftovers include UK Food Standards Agency guidance for cooling and storage; milk and juice guidance reminds users to follow the product label.
 - Highlight items based on how soon they expire.
 - Show inventory totals and items that need attention.
+- Use in-app toast notifications and styled confirmation dialogs instead of browser alert prompts.
 
 ### English and Japanese interface
 
@@ -159,3 +162,9 @@ Release 2 covers the bilingual web interface, account/profile flows, waste histo
 ## Development approach
 
 AI tools were used as a pair-programming aid for design discussion, implementation support, and debugging. The project owner reviewed and adapted generated suggestions to understand the architecture, security choices, and code included in the application.
+
+## Release 3 enhancement areas
+
+The current dashboard now includes a household-visible shopping list with restock-item transfer, configurable in-app expiry reminders, saved recipe preferences (diet, allergy avoid-list, servings, and preparation-time limit), category-level waste insights, and category/search/status filters with expiry/name/quantity sorting. Inventory decimal quantities and contextual storage guidance from Release 2 are retained. Household owners can grant and revoke access for an already registered account; access changes are enforced by the application services. This is an immediate access grant, not an email invitation workflow. Allergy exclusion is best-effort and must not be treated as medical-grade assurance.
+
+See [docs/10-release-3-enhancement-plan.md](docs/10-release-3-enhancement-plan.md) for the ScrumDesk epic/story breakdown, acceptance criteria, sprint plan, activity record, and contribution allocation.

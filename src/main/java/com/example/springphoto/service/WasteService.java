@@ -1,6 +1,7 @@
 package com.example.springphoto.service;
 
 import java.util.List;
+import java.math.BigDecimal;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import com.example.springphoto.model.Food;
@@ -15,21 +16,24 @@ import lombok.RequiredArgsConstructor;
 public class WasteService {
     private final FoodRepository foods;
     private final WasteEventRepository events;
+    private final HouseholdService householdService;
 
-    public List<WasteEvent> history(User user) { return events.findByUserOrderByRecordedAtDesc(user); }
+    public List<WasteEvent> history(User user) { return events.findByUser_IdInOrderByRecordedAtDesc(householdService.accessibleUserIds(user)); }
 
     @Transactional
-    public WasteEvent recordWaste(Long foodId, Integer quantity, String reason, User user) {
+    public WasteEvent recordWaste(Long foodId, BigDecimal quantity, String reason, User user) {
         Food food = foods.findById(foodId).orElseThrow(() -> new IllegalArgumentException("Food not found"));
-        if (food.getUser() == null || !food.getUser().getId().equals(user.getId()))
+        if (!householdService.canAccess(food.getUser(), user))
             throw new SecurityException("Food does not belong to this account");
-        int wasted = quantity == null ? food.getQuantity() : quantity;
-        if (wasted < 1 || wasted > food.getQuantity()) throw new IllegalArgumentException("Waste quantity must be between 1 and current stock");
+        BigDecimal wasted = quantity == null ? food.getQuantity() : quantity;
+        if (wasted == null || wasted.compareTo(BigDecimal.ZERO) <= 0 || wasted.compareTo(food.getQuantity()) > 0) throw new IllegalArgumentException("Waste quantity must be greater than zero and no more than current stock");
+        if (wasted.scale() > 3 || wasted.precision() > 10) throw new IllegalArgumentException("Use up to three decimal places");
         WasteEvent event = new WasteEvent();
-        event.setFoodName(food.getName()); event.setCategory(food.getCategory()); event.setQuantity(wasted);
+        event.setFoodName(food.getName()); event.setCategory(food.getCategory()); event.setQuantity(wasted); event.setUnit(food.getUnit() == null ? "piece" : food.getUnit());
         event.setReason(reason == null || reason.isBlank() ? "Other" : reason.trim()); event.setUser(user);
-        if (wasted == food.getQuantity()) foods.delete(food);
-        else { food.setQuantity(food.getQuantity() - wasted); foods.save(food); }
+        BigDecimal remaining = food.getQuantity().subtract(wasted);
+        if (remaining.compareTo(BigDecimal.ZERO) == 0) foods.delete(food);
+        else { food.setQuantity(remaining); foods.save(food); }
         return events.save(event);
     }
 }

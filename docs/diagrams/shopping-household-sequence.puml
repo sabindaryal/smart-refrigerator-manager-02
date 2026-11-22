@@ -1,0 +1,168 @@
+@startuml ShoppingHouseholdFlows
+title Shopping list and household sharing
+autonumber
+skinparam shadowing false
+skinparam responseMessageBelowArrow true
+
+actor User
+boundary Browser
+control "Spring Security" as Security
+control ShoppingController
+control HouseholdController
+control ShoppingListService
+control HouseholdService
+database ShoppingItemRepository as ShoppingItems
+database HouseholdShareRepository as Shares
+database UserRepository as Users
+
+== Load accessible shopping list ==
+User -> Browser: Open shopping list
+Browser -> Security: GET /api/shopping-list
+Security -> ShoppingController: Authenticated principal
+ShoppingController -> ShoppingListService: list(currentUser)
+ShoppingListService -> HouseholdService: accessibleUserIds(currentUser)
+HouseholdService -> Shares: findByOwnerOrMember(currentUser, currentUser)
+Shares --> HouseholdService: matching shares
+HouseholdService --> ShoppingListService: user IDs
+ShoppingListService -> ShoppingItems: findByUser_IdInOrderByPurchasedAscIdDesc(ids)
+ShoppingItems --> ShoppingListService: accessible shopping items
+ShoppingListService --> ShoppingController: items
+ShoppingController --> Browser: 200 + list JSON
+
+== Add restock-marked foods to the list ==
+User -> Browser: Choose add restock items
+loop Each loaded food with needsRestock = true
+  Browser -> Security: POST /api/shopping-list {food name, quantity, unit}
+  Security -> ShoppingController: Authenticated principal + request
+  ShoppingController -> ShoppingListService: add(name, quantity, unit, currentUser)
+  ShoppingListService -> ShoppingItems: save(new item owned by currentUser)
+  ShoppingItems --> ShoppingListService: saved item
+  ShoppingListService --> ShoppingController: item
+  ShoppingController --> Browser: 200 + item JSON
+end
+Browser -> Browser: Reload shopping list
+
+== Add and update shopping item ==
+User -> Browser: Submit item name, quantity and unit
+Browser -> Security: POST /api/shopping-list
+Security -> ShoppingController: Authenticated principal + request
+ShoppingController -> ShoppingListService: add(name, quantity, unit, currentUser)
+ShoppingListService -> ShoppingListService: Validate name and positive quantity/precision
+alt Invalid item
+  ShoppingListService --> ShoppingController: IllegalArgumentException
+  ShoppingController --> Browser: 400 Bad Request
+else Valid item
+  ShoppingListService -> ShoppingItems: save(new item owned by currentUser)
+  ShoppingItems --> ShoppingListService: saved item
+  ShoppingController --> Browser: 200 + item JSON
+end
+User -> Browser: Mark item purchased/unpurchased
+Browser -> Security: PATCH /api/shopping-list/{id} {purchased}
+Security -> ShoppingController: Authenticated principal
+ShoppingController -> ShoppingListService: toggle(id, purchased, currentUser)
+ShoppingListService -> ShoppingItems: findById(id)
+ShoppingItems --> ShoppingListService: item / absent
+alt Item absent
+  ShoppingListService --> ShoppingController: IllegalArgumentException
+  ShoppingController --> Browser: 404 Not Found
+else Item found
+  ShoppingListService -> HouseholdService: canAccess(item.user, currentUser)
+  HouseholdService --> ShoppingListService: allowed / denied
+  alt Access allowed
+    ShoppingListService -> ShoppingItems: save(item with purchased flag)
+    ShoppingItems --> ShoppingListService: updated item
+    ShoppingController --> Browser: 200 + updated item
+  else Access denied
+    ShoppingListService --> ShoppingController: SecurityException
+    ShoppingController --> Browser: 403 Forbidden
+  end
+end
+
+== Delete shopping item ==
+User -> Browser: Confirm remove shopping item
+Browser -> Security: DELETE /api/shopping-list/{id}
+Security -> ShoppingController: Authenticated principal
+ShoppingController -> ShoppingListService: delete(id, currentUser)
+ShoppingListService -> ShoppingItems: findById(id)
+ShoppingItems --> ShoppingListService: item / absent
+alt Item absent
+  ShoppingListService --> ShoppingController: IllegalArgumentException
+  ShoppingController --> Browser: 404 Not Found
+else Item found
+  ShoppingListService -> HouseholdService: canAccess(item.user, currentUser)
+  HouseholdService --> ShoppingListService: allowed / denied
+  alt Access allowed
+    ShoppingListService -> ShoppingItems: delete(item)
+    ShoppingItems --> ShoppingListService: deleted
+    ShoppingController --> Browser: 200 empty response
+  else Access denied
+    ShoppingListService --> ShoppingController: SecurityException
+    ShoppingController --> Browser: 403 Forbidden
+  end
+end
+Browser -> Browser: Reload shopping list after successful deletion
+
+== View household members ==
+User -> Browser: Open household-sharing section
+Browser -> Security: GET /api/household/members
+Security -> HouseholdController: Authenticated principal
+HouseholdController -> HouseholdService: members(currentUser)
+HouseholdService -> Shares: findByOwner(currentUser)
+Shares --> HouseholdService: direct shares
+HouseholdService --> HouseholdController: member DTOs
+HouseholdController --> Browser: 200 + member list
+
+== Share access with a registered account ==
+User -> Browser: Submit member email
+Browser -> Security: POST /api/household/members {email}
+Security -> HouseholdController: Authenticated principal + request
+HouseholdController -> HouseholdService: share(email, currentUser)
+HouseholdService -> Users: findByEmail(normalized email)
+Users --> HouseholdService: account / absent
+alt Account absent
+  HouseholdService --> HouseholdController: IllegalArgumentException
+  HouseholdController --> Browser: 400 Bad Request
+else Account exists
+  HouseholdService -> HouseholdService: Reject sharing with own account
+  alt Self-share attempted
+    HouseholdService --> HouseholdController: IllegalArgumentException
+    HouseholdController --> Browser: 400 Bad Request
+  else Different account
+  HouseholdService -> Shares: findByOwnerAndMember(owner, member)
+  Shares --> HouseholdService: existing share / absent
+  alt Share already exists
+    HouseholdService --> HouseholdController: IllegalArgumentException
+    HouseholdController --> Browser: 400 Bad Request
+  else No existing share
+    HouseholdService -> Shares: save(new direct HouseholdShare)
+    Shares --> HouseholdService: saved share
+  HouseholdController -> HouseholdService: members(currentUser)
+  HouseholdService -> Shares: findByOwner(currentUser)
+  Shares --> HouseholdService: direct member list
+  HouseholdService --> HouseholdController: member DTOs
+  HouseholdController --> Browser: 200 + updated member list
+  end
+  end
+end
+
+== Revoke access ==
+User -> Browser: Remove member by email
+Browser -> Security: DELETE /api/household/members {email}
+Security -> HouseholdController: Authenticated principal + request
+HouseholdController -> HouseholdService: revoke(email, currentUser)
+HouseholdService -> Users: findByEmail(normalized email)
+Users --> HouseholdService: account / absent
+alt Account exists
+  HouseholdService -> Shares: deleteByOwnerAndMember(owner, member)
+  Shares --> HouseholdService: deletion completed
+  HouseholdController -> HouseholdService: members(currentUser)
+  HouseholdService --> HouseholdController: remaining direct members
+  HouseholdController --> Browser: 200 + updated member list
+else Account absent
+  HouseholdController --> Browser: 404 Not Found
+end
+note over HouseholdService
+  A share grants access directly to another registered account; there is no
+  pending invitation/acceptance workflow in the current implementation.
+end note
+@enduml

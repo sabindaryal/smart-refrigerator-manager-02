@@ -11,4 +11,5 @@ import com.example.springphoto.model.User;
 @Repository
 public interface FoodRepository extends JpaRepository<Food, Long> {
 	List<Food> findByUserOrderByIdAsc(User user);
+	List<Food> findByUser_IdInOrderByIdAsc(java.util.Collection<Integer> userIds);
 }

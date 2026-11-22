@@ -1,6 +1,7 @@
 package com.example.springphoto.controller;
 
 import java.util.List;
+import java.math.BigDecimal;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -59,8 +60,25 @@ public class FoodController {
 		return foodService.updateFoodStatus(
 				id,
 				foodUpdate.getQuantity(),
+				foodUpdate.getUnit(),
+				foodUpdate.getStorageType(),
 				foodUpdate.getNeedsRestock(),
 				foodUpdate.getExpiryDate(),
 				userDetails.getUser());
 	}
+
+	@PostMapping("/foods/{id}/consume")
+	public void consumeFood(@PathVariable Long id, @RequestBody ConsumeRequest request,
+			@AuthenticationPrincipal CustomUserDetails userDetails) {
+		checkUser(userDetails);
+		try {
+			foodService.consumeFood(id, request.quantity(), userDetails.getUser());
+		} catch (SecurityException e) {
+			throw new ResponseStatusException(HttpStatus.FORBIDDEN, e.getMessage());
+		} catch (IllegalArgumentException e) {
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getMessage());
+		}
+	}
+
+	public record ConsumeRequest(BigDecimal quantity) {}
 }

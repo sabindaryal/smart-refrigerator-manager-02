@@ -2,6 +2,7 @@ package com.example.springphoto.controller;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.math.BigDecimal;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
@@ -34,13 +35,20 @@ public class FeatureController {
     @GetMapping("/menu-suggestions") public Object suggestions(@AuthenticationPrincipal CustomUserDetails principal) { return menuService.suggest(current(principal)); }
     @GetMapping("/profile") public Object profile(@AuthenticationPrincipal CustomUserDetails principal) {
         User u = current(principal); Map<String,Object> result = new LinkedHashMap<>(); result.put("username", u.getUsername()); result.put("email", u.getEmail());
-        result.put("displayName", u.getDisplayName()); result.put("preferredLanguage", u.getPreferredLanguage()); return result;
+        result.put("displayName", u.getDisplayName()); result.put("preferredLanguage", u.getPreferredLanguage()); result.put("expiryReminderDays", u.getExpiryReminderDays()); result.put("dietaryPreference", u.getDietaryPreference()); result.put("allergies", u.getAllergies()); result.put("servings", u.getServings()); result.put("maxCookingMinutes", u.getMaxCookingMinutes()); return result;
     }
     @PatchMapping("/profile") public Object updateProfile(@RequestBody ProfileRequest request, @AuthenticationPrincipal CustomUserDetails principal) {
         try { User u = userService.updateProfile(current(principal), request.displayName(), request.preferredLanguage()); return profileFrom(u); }
         catch (IllegalArgumentException e) { throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getMessage()); }
     }
-    private Object profileFrom(User u) { Map<String,Object> result=new LinkedHashMap<>(); result.put("username",u.getUsername());result.put("email",u.getEmail());result.put("displayName",u.getDisplayName());result.put("preferredLanguage",u.getPreferredLanguage());return result; }
-    public record WasteRequest(Integer quantity, String reason) {}
+    @PatchMapping("/profile/preferences") public Object updatePreferences(@RequestBody PreferencesRequest request, @AuthenticationPrincipal CustomUserDetails principal) {
+        User u = current(principal);
+        if (request.expiryReminderDays() < 0 || request.expiryReminderDays() > 30 || request.servings() < 1 || request.servings() > 20 || request.maxCookingMinutes() < 5 || request.maxCookingMinutes() > 240 || (request.dietaryPreference() != null && request.dietaryPreference().length() > 80) || (request.allergies() != null && request.allergies().length() > 240)) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Check reminder and recipe preference values.");
+        u.setExpiryReminderDays(request.expiryReminderDays()); u.setDietaryPreference(request.dietaryPreference() == null ? "" : request.dietaryPreference().trim()); u.setAllergies(request.allergies() == null ? "" : request.allergies().trim()); u.setServings(request.servings()); u.setMaxCookingMinutes(request.maxCookingMinutes());
+        userService.savePreferences(u); return profileFrom(u);
+    }
+    private Object profileFrom(User u) { Map<String,Object> result=new LinkedHashMap<>(); result.put("username",u.getUsername());result.put("email",u.getEmail());result.put("displayName",u.getDisplayName());result.put("preferredLanguage",u.getPreferredLanguage()); result.put("expiryReminderDays",u.getExpiryReminderDays()); result.put("dietaryPreference",u.getDietaryPreference()); result.put("allergies",u.getAllergies()); result.put("servings",u.getServings()); result.put("maxCookingMinutes",u.getMaxCookingMinutes()); return result; }
+    public record WasteRequest(BigDecimal quantity, String reason) {}
     public record ProfileRequest(String displayName, String preferredLanguage) {}
+    public record PreferencesRequest(int expiryReminderDays, String dietaryPreference, String allergies, int servings, int maxCookingMinutes) {}
 }
