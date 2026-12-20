@@ -148,15 +148,6 @@ If no API key is configured, the application uses its local ingredient matcher.
 | `mysql` | MySQL | Optional persistent local database |
 | `prod` | PostgreSQL | Hosted deployment with externally supplied environment variables |
 
-## Project documentation
-
-- [Final assessment report (PDF)](./output/reports/Smart-Refrigerator-Assessment-Report-Final.pdf) — submission-ready report with the updated Android dashboard evidence.
-- [Editable final assessment report (Word)](./output/reports/Smart-Refrigerator-Assessment-Report-Final.docx).
-- [Agile project pack](./output/pdf/Smart-Refrigerator-Agile-Project-Pack.pdf) — project scope, requirements, and assessment planning.
-- [ScrumDesk implementation playbook](./output/pdf/ScrumDesk-Implementation-Playbook.pdf) — detailed ScrumDesk setup, epics, stories, acceptance criteria, sprint planning, workflow, and team responsibilities.
-- [Final ScrumDesk close-out plan (PDF)](./output/pdf/Smart-Refrigerator-ScrumDesk-Final-Closeout-Plan.pdf) — date-specific backlog, sprint windows, ownership, evidence templates, and final release checklist for 20 October–20 December 2026.
-- [Development activity record](./output/pdf/Smart-Refrigerator-Development-Activity-Record.pdf) — activity record and outstanding evidence.
-
 ## Current release and next steps
 
 The repository now includes an initial Flutter client in `flutter_app/`, structured with Provider and MVVM-style feature view models. It connects to the existing session-authenticated API for account flows, inventory, measured consumption, waste history, meal suggestions, and profile language preference. QR scanning is not included yet. See [the Flutter app guide](./flutter_app/README.md) for setup and API address configuration.
