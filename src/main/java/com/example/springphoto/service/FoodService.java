@@ -16,12 +16,11 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class FoodService {
 	private final FoodRepository foodRepository;
-	private final HouseholdService householdService;
 	private static final Set<String> UNITS = Set.of("piece", "pack", "loaf", "kg", "g", "l", "ml", "portion", "bottle", "carton", "bag");
 	private static final Set<String> STORAGE_TYPES = Set.of("fresh", "cooked");
 
 	public List<Food> getAllFoods(User user) {
-		return foodRepository.findByUser_IdInOrderByIdAsc(householdService.accessibleUserIds(user));
+		return foodRepository.findByUserOrderByIdAsc(user);
 	}
 
 	public void saveFood(Food food, User user) {
@@ -42,9 +41,7 @@ public class FoodService {
 		Food food = foodRepository.findById(id)
 				.orElseThrow(() -> new RuntimeException("Food not found"));
 
-		if (!householdService.canAccess(food.getUser(), user)) {
-			throw new RuntimeException("権限がありません");
-		}
+		checkOwnership(food, user);
 
 		if (quantity != null) {
 			if (quantity.compareTo(BigDecimal.ZERO) < 0) {
@@ -69,9 +66,7 @@ public class FoodService {
 
 	public void consumeFood(Long id, BigDecimal amount, User user) {
 		Food food = foodRepository.findById(id).orElseThrow(() -> new RuntimeException("Food not found"));
-		if (!householdService.canAccess(food.getUser(), user)) {
-			throw new SecurityException("Food does not belong to this account");
-		}
+		checkOwnership(food, user);
 		if (amount == null || amount.compareTo(BigDecimal.ZERO) <= 0 || amount.compareTo(food.getQuantity()) > 0) {
 			throw new IllegalArgumentException("Amount must be greater than zero and no more than current stock");
 		}
@@ -97,9 +92,13 @@ public class FoodService {
 	public void deleteFood(Long id, User user) {
 		Food food = foodRepository.findById(id)
 				.orElseThrow(() -> new RuntimeException("Food not found"));
-		if (!householdService.canAccess(food.getUser(), user)) {
-			throw new RuntimeException("他人の食材は削除できません");
-		}
+		checkOwnership(food, user);
 		foodRepository.deleteById(id);
+	}
+
+	private void checkOwnership(Food food, User user) {
+		if (food.getUser() == null || user == null || !food.getUser().getId().equals(user.getId())) {
+			throw new SecurityException("Food does not belong to this account");
+		}
 	}
 }

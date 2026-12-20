@@ -21,7 +21,6 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('profileForm')?.addEventListener('submit', saveProfile);
   document.getElementById('preferenceForm')?.addEventListener('submit', savePreferences);
   document.getElementById('shoppingForm')?.addEventListener('submit', addShoppingItem);
-  document.getElementById('shareForm')?.addEventListener('submit', shareHousehold);
   document.getElementById('languageSelect')?.addEventListener('change', async event => {
     currentLanguage = event.target.value;
     populateUnitSelect(document.getElementById('addUnit'));
@@ -64,7 +63,6 @@ async function checkLoginStatus() {
     if (!loggedIn) return displayFoods([]);
     document.getElementById('display-username').textContent = data.username;
     await loadProfile();
-    await loadHouseholdMembers();
     await Promise.all([loadFoods(), loadSuggestions(), loadWasteHistory(), loadShoppingList(), loadExpiryAlerts(), loadWasteInsights()]);
   } catch (error) {
     console.error('Could not load account state', error);
@@ -377,19 +375,6 @@ async function loadWasteInsights() {
     document.getElementById('wasteInsights').innerHTML=`<div class="insight-total"><strong>${data.eventCount}</strong><span>${escapeHtml(text('wasteEvents'))}</span></div>${groups.length?groups.map(([category,count])=>`<div class="insight-bar-row"><span>${escapeHtml(categoryName(category))}</span><span class="insight-bar"><i style="width:${Math.max(8,100*count/Math.max(1,groups[0][1]))}%"></i></span><b>${count}</b></div>`).join(''):`<div class="empty-history">${escapeHtml(text('noWaste'))}</div>`}`;
   } catch(error){console.error(error);}
 }
-async function loadHouseholdMembers() {
-  try { const response=await api('/api/household/members'); if(!response.ok)return; const rows=await response.json(); document.getElementById('householdMembers').innerHTML=rows.length?rows.map(member=>`<div class="shopping-row"><span>${escapeHtml(member.username)} · ${escapeHtml(member.email)}</span><button class="remove-button" aria-label="${escapeHtml(text('remove'))}" onclick="revokeHousehold('${escapeHtml(member.email)}')">×</button></div>`).join(''):`<div class="empty-history">${escapeHtml(text('noHouseholdMembers'))}</div>`; } catch(error){console.error(error);}
-}
-async function shareHousehold(event) {
-  event.preventDefault(); const email=document.getElementById('shareEmail').value.trim();
-  const response=await api('/api/household/members',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email})});
-  if(response.ok){event.target.reset();await loadHouseholdMembers();showToast('householdShared');}else showToast('shareError','error');
-}
-async function revokeHousehold(email) {
-  const response=await api('/api/household/members',{method:'DELETE',headers:{'Content-Type':'application/json'},body:JSON.stringify({email})});
-  if(response.ok){await Promise.all([loadHouseholdMembers(),loadFoods(),loadWasteHistory(),loadSuggestions()]);showToast('householdRevoked');}
-}
-
 function wasteReasonName(reason) {
   const keys = { Expired:'reasonExpired', Spoiled:'reasonSpoiled', Other:'reasonOther' };
   return text(keys[reason] || reason);

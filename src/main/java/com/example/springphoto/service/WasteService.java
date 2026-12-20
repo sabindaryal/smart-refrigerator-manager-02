@@ -16,14 +16,12 @@ import lombok.RequiredArgsConstructor;
 public class WasteService {
     private final FoodRepository foods;
     private final WasteEventRepository events;
-    private final HouseholdService householdService;
-
-    public List<WasteEvent> history(User user) { return events.findByUser_IdInOrderByRecordedAtDesc(householdService.accessibleUserIds(user)); }
+    public List<WasteEvent> history(User user) { return events.findByUserOrderByRecordedAtDesc(user); }
 
     @Transactional
     public WasteEvent recordWaste(Long foodId, BigDecimal quantity, String reason, User user) {
         Food food = foods.findById(foodId).orElseThrow(() -> new IllegalArgumentException("Food not found"));
-        if (!householdService.canAccess(food.getUser(), user))
+        if (food.getUser() == null || user == null || !food.getUser().getId().equals(user.getId()))
             throw new SecurityException("Food does not belong to this account");
         BigDecimal wasted = quantity == null ? food.getQuantity() : quantity;
         if (wasted == null || wasted.compareTo(BigDecimal.ZERO) <= 0 || wasted.compareTo(food.getQuantity()) > 0) throw new IllegalArgumentException("Waste quantity must be greater than zero and no more than current stock");

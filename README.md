@@ -11,7 +11,8 @@ The application addresses common kitchen problems: forgetting what is in the ref
 | Area | Technology |
 | --- | --- |
 | Backend | Java 21, Spring Boot 3.4.1, Spring MVC, Spring Security |
-| Frontend | Vanilla JavaScript, HTML5, CSS3, Thymeleaf |
+| Web frontend | Vanilla JavaScript, HTML5, CSS3, Thymeleaf |
+| Mobile frontend | Flutter, Dart, Provider (MVVM-style feature view models) |
 | Local database | H2 in-memory database |
 | Optional database | MySQL 8 |
 | Production database | PostgreSQL |
@@ -23,17 +24,15 @@ The application addresses common kitchen problems: forgetting what is in the ref
 
 The application uses a layered architecture to keep responsibilities clear and reduce coupling.
 
-<p align="center">
-  <img src="./image/architecture2.png" width="90%" alt="Smart Refrigerator Manager application architecture">
-</p>
+The web and Flutter clients connect to the same Spring Boot backend and its account-owned data model.
 
 - **Spring Security** handles authentication, access control, and session logout.
 - **Controllers** expose the web pages and REST endpoints for user, inventory, waste, and menu features.
 - **Services** contain application and business rules, including account ownership checks and inventory-aware suggestions.
-- **Repositories** use Spring Data JPA to persist users, foods, and waste events.
+- **Repositories** use Spring Data JPA to persist users, foods, waste events, and shopping-list items.
 - **Entities** model the domain and its relationships, including the one-to-many relationship between a user and their food records.
 
-The browser client communicates with the backend through JSON APIs. User-owned records are queried and changed in the context of the authenticated account.
+The web and Flutter clients communicate with the backend through JSON APIs. The Flutter client keeps the Spring Security session cookie on device. User-owned records are queried and changed in the context of the authenticated account.
 
 ## Features
 
@@ -42,7 +41,7 @@ The browser client communicates with the backend through JSON APIs. User-owned r
 - Sign up with a username, email address, and password.
 - Sign in and sign out using Spring Security form authentication.
 - Store passwords as BCrypt hashes.
-- Keep each account's food and waste records private to that account.
+- Keep each account's inventory, waste history, and shopping list private to that account.
 - Edit the display name and preferred interface language in the profile.
 - Request a password reset using a single-use email code that expires after 10 minutes.
 
@@ -77,7 +76,7 @@ Suggestions use the current account's available inventory. A local ingredient ma
 
 ### Start the application
 
-The default `local` profile uses an in-memory H2 database. Its data is reset when the application stops.
+The default `local` profile uses an in-memory H2 database. Its data, including login sessions, is reset when the application stops. Browser and Flutter cookies last up to seven days while the backend session exists. The production profile stores sessions in the configured PostgreSQL database so they survive a backend restart.
 
 ```bash
 ./mvnw spring-boot:run
@@ -151,13 +150,16 @@ If no API key is configured, the application uses its local ingredient matcher.
 
 ## Project documentation
 
+- [Final assessment report (PDF)](./output/reports/Smart-Refrigerator-Assessment-Report-Final.pdf) — submission-ready report with the updated Android dashboard evidence.
+- [Editable final assessment report (Word)](./output/reports/Smart-Refrigerator-Assessment-Report-Final.docx).
 - [Agile project pack](./output/pdf/Smart-Refrigerator-Agile-Project-Pack.pdf) — project scope, requirements, and assessment planning.
 - [ScrumDesk implementation playbook](./output/pdf/ScrumDesk-Implementation-Playbook.pdf) — detailed ScrumDesk setup, epics, stories, acceptance criteria, sprint planning, workflow, and team responsibilities.
+- [Final ScrumDesk close-out plan (PDF)](./output/pdf/Smart-Refrigerator-ScrumDesk-Final-Closeout-Plan.pdf) — date-specific backlog, sprint windows, ownership, evidence templates, and final release checklist for 20 October–20 December 2026.
 - [Development activity record](./output/pdf/Smart-Refrigerator-Development-Activity-Record.pdf) — activity record and outstanding evidence.
 
 ## Current release and next steps
 
-Release 2 covers the bilingual web interface, account/profile flows, waste history, and inventory-aware meal suggestions. The planned Flutter QR-scanning application is outside this release and can be developed in a later update. Further work may include automated unit and integration test coverage and additional accessibility review.
+The repository now includes an initial Flutter client in `flutter_app/`, structured with Provider and MVVM-style feature view models. It connects to the existing session-authenticated API for account flows, inventory, measured consumption, waste history, meal suggestions, and profile language preference. QR scanning is not included yet. See [the Flutter app guide](./flutter_app/README.md) for setup and API address configuration.
 
 ## Development approach
 
@@ -165,6 +167,4 @@ AI tools were used as a pair-programming aid for design discussion, implementati
 
 ## Release 3 enhancement areas
 
-The current dashboard now includes a household-visible shopping list with restock-item transfer, configurable in-app expiry reminders, saved recipe preferences (diet, allergy avoid-list, servings, and preparation-time limit), category-level waste insights, and category/search/status filters with expiry/name/quantity sorting. Inventory decimal quantities and contextual storage guidance from Release 2 are retained. Household owners can grant and revoke access for an already registered account; access changes are enforced by the application services. This is an immediate access grant, not an email invitation workflow. Allergy exclusion is best-effort and must not be treated as medical-grade assurance.
-
-See [docs/10-release-3-enhancement-plan.md](docs/10-release-3-enhancement-plan.md) for the ScrumDesk epic/story breakdown, acceptance criteria, sprint plan, activity record, and contribution allocation.
+The current dashboard includes a per-account shopping list, restock-item transfer, configurable in-app expiry reminders, saved recipe preferences, category-level waste insights, and category/search/status filters with expiry/name/quantity sorting. Inventory decimal quantities and contextual storage guidance are retained. Each account's data remains private. Allergy matching is best-effort and must not be treated as a safety guarantee.

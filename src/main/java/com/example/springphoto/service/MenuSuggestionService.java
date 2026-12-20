@@ -19,7 +19,6 @@ import lombok.RequiredArgsConstructor;
 public class MenuSuggestionService {
     private static final Logger log = LoggerFactory.getLogger(MenuSuggestionService.class);
     private final FoodRepository foodRepository;
-    private final HouseholdService householdService;
     private final RestClient.Builder restClientBuilder;
     private final ObjectMapper objectMapper;
     @Value("${AI_API_KEY:}") private String apiKey;
@@ -35,17 +34,18 @@ public class MenuSuggestionService {
         new Recipe("Tuna rice bowl", "A simple pantry meal with fresh toppings.", List.of("rice", "tuna", "cucumber", "carrot", "egg"), 15));
 
     public List<Map<String, Object>> suggest(User user) {
-        List<Food> stock = foodRepository.findByUser_IdInOrderByIdAsc(householdService.accessibleUserIds(user)).stream().filter(f -> f.getQuantity() != null && f.getQuantity().signum() > 0).toList();
+        List<Food> stock = foodRepository.findByUserOrderByIdAsc(user).stream().filter(f -> f.getQuantity() != null && f.getQuantity().signum() > 0).toList();
+        List<Map<String, Object>> local = localSuggestions(stock, user);
         if (!apiKey.isBlank()) {
-            try { return askAi(stock, user); }
+            try { return askAi(stock, user, local); }
             catch (Exception e) { log.warn("AI menu provider unavailable; using local ingredient matching", e); }
         }
-        return localSuggestions(stock, user);
+        return local;
     }
-    private List<Map<String,Object>> askAi(List<Food> stock, User user) throws Exception {
+    private List<Map<String,Object>> askAi(List<Food> stock, User user, List<Map<String, Object>> local) throws Exception {
         List<Map<String,Object>> inventory = stock.stream().map(f -> Map.<String,Object>of("name", f.getName(), "quantity", f.getQuantity(), "category", Objects.toString(f.getCategory(), ""), "expiryDate", Objects.toString(f.getExpiryDate(), ""))).toList();
         String language = "ja".equalsIgnoreCase(user.getPreferredLanguage()) ? "Japanese" : "English";
-        String instruction = "Suggest up to 5 practical meals using the supplied inventory. Write all meal names and descriptions in " + language + ". Respect dietary preference: " + Objects.toString(user.getDietaryPreference(), "none") + ". Never include or recommend these allergens: " + Objects.toString(user.getAllergies(), "none") + ". Meals must serve " + Objects.toString(user.getServings(), "2") + " and take no more than " + Objects.toString(user.getMaxCookingMinutes(), "60") + " minutes. Prioritise items with the nearest expiry; do not assume unlisted ingredients except basic water, salt and oil. Reply ONLY as JSON array. Each item must have name, description, matchingIngredients (array of exact inventory names as supplied), matchPercent (0-100), minutes (integer). Inventory: " + objectMapper.writeValueAsString(inventory);
+        String instruction = "The system has already matched local meals to the supplied inventory. Use these local matches as the starting point, then improve or adapt the suggestions without inventing available ingredients. Suggest up to 5 practical meals. Write all meal names and descriptions in " + language + ". Respect dietary preference: " + Objects.toString(user.getDietaryPreference(), "none") + ". Never include or recommend these allergens: " + Objects.toString(user.getAllergies(), "none") + ". Meals must serve " + Objects.toString(user.getServings(), "2") + " and take no more than " + Objects.toString(user.getMaxCookingMinutes(), "60") + " minutes. Prioritise items with the nearest expiry; do not assume unlisted ingredients except basic water, salt and oil. Reply ONLY as JSON array. Each item must have name, description, matchingIngredients (array of exact inventory names as supplied), matchPercent (0-100), minutes (integer). Local matches: " + objectMapper.writeValueAsString(local) + ". Inventory: " + objectMapper.writeValueAsString(inventory);
         Map<String,Object> request = Map.of("model", model, "messages", List.of(Map.of("role", "user", "content", instruction)), "temperature", 0.3);
         Map<?,?> response = restClientBuilder.build().post().uri(apiUrl).header("Authorization", "Bearer " + apiKey).body(request).retrieve().body(Map.class);
         List<?> choices = (List<?>) response.get("choices"); Map<?,?> choice = (Map<?,?>) choices.get(0); Map<?,?> message = (Map<?,?>) choice.get("message");

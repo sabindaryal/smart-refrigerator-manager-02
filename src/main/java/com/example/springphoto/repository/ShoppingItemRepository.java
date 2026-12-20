@@ -7,5 +7,4 @@ import com.example.springphoto.model.User;
 
 public interface ShoppingItemRepository extends JpaRepository<ShoppingItem, Long> {
     List<ShoppingItem> findByUserOrderByPurchasedAscIdDesc(User user);
-    List<ShoppingItem> findByUser_IdInOrderByPurchasedAscIdDesc(java.util.Collection<Integer> userIds);
 }
